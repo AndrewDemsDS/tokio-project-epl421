@@ -1,0 +1,20 @@
+[workspace]
+resolver = "2"
+members = [
+    # Andreas
+    "examples/basics",
+    "baseline",
+    "loadtest",
+    # Konstantinos
+    "examples/net",
+    "chat-server",
+]
+
+[workspace.package]
+edition = "2021"
+version = "0.1.0"
+
+# Pin shared dependency versions here so both branches agree.
+# Crates opt in with `tokio = { workspace = true }`.
+[workspace.dependencies]
+tokio = { version = "1", features = ["full"] }

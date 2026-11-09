@@ -1,0 +1,7 @@
+# Owner: Konstantinos. The Tokio chat server demo.
+[package]
+name = "chat-server"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]

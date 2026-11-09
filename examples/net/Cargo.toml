@@ -1,0 +1,7 @@
+# Owner: Konstantinos. Feature examples part 2 (tokio::net, channels, select!, shutdown).
+[package]
+name = "tokio-net"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]

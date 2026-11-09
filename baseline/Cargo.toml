@@ -1,0 +1,7 @@
+# Owner: Andreas. Thread-per-client chat server, the blocking baseline.
+[package]
+name = "thread-chat"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]

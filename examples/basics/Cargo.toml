@@ -1,0 +1,7 @@
+# Owner: Andreas. Feature examples part 1 (async/await, runtime, tasks, timers, spawn_blocking).
+[package]
+name = "tokio-basics"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]

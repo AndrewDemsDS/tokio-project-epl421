@@ -1,0 +1,7 @@
+# Owner: Andreas. Opens N chat clients and measures the server.
+[package]
+name = "loadtest"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
