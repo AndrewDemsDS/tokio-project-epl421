@@ -56,6 +56,8 @@ Emphasis: practical use on Linux/UNIX and a live demo of a working program.
   19-22. General observations, standard library gaps, comparison with C, error handling
   23. Conclusions
   24. Bibliography (URLs)
+- `too-many-web-servers.md`: notes on Ibraheem Ahmed's async Rust article (blocking to epoll
+  to futures to Tokio), for the history, pros/cons and comparison slides.
 - `presentations.html`: snapshot of
   https://www.cs.ucy.ac.cy/~dzeina/courses/epl421/presentations.html (past groups, our listing).
 
