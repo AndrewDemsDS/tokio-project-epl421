@@ -34,6 +34,35 @@ The deck must cover these sections (the email does not fix an order):
 
 Emphasis: practical use on Linux/UNIX and a live demo of a working program.
 
+## Standing rules from the course page
+
+The "General Directives" on the presentations page add these (see `reference/presentations.html`):
+
+- Length: 25 minutes. The page suggests about 1.5 to 2 minutes per slide.
+- Language: Greek. Format: PowerPoint.
+- Both members must speak for roughly equal time. The page calls this a required condition.
+- Upload everything (deck and demo sources) to Moodle by the night before the presentation. The
+  exact date is announced in the weekly schedule.
+- The page says groups of 3. The 2026 email says groups of 2, and the email is newer.
+- Slide content is part of the exam material. Classmates will use the slides to try the tool at
+  home, so they must make sense on their own.
+- Grading covers presentation, content, formatting and the demo program.
+
+Suggested slide budget from the page:
+
+| Section | Slides |
+|---|---|
+| Title and members | 1 |
+| History (origin, dates, authors, platforms, main alternatives) | 1 |
+| Advantages / disadvantages (when to use it, when it is overkill) | 1-2 |
+| Installation, hello world, how to build and run it | 2-3 |
+| Features through examples: for each, the idea, a short program, and its output | 10-15 |
+| Demo implementation: topic, what was easy or hard, stats (lines of code, time spent), key code, screenshots | 4-5 |
+| Conclusions (3-4 points) | 1 |
+| Bibliography (books, papers, links) | 1 |
+
+That adds up to 21-29 slides, which fits 25 minutes at the suggested pace.
+
 ## Code delivery
 
 - [ ] Source code of the demo application
