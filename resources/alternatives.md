@@ -25,7 +25,7 @@ From the async book intro (https://rust-lang.github.io/async-book/) and the Toki
 - A task costs far less memory than a thread (Tokio: 64 bytes per task).
 - Good when there are many connections that mostly wait.
 - Bad for heavy CPU work, and blocking calls inside async code freeze other tasks.
-- Async Rust has rough edges. The book admits it is harder to learn.
+- Async Rust still has rough edges. The book names streams, async in traits, and async cleanup.
 
 From "too many web servers" (`reference/too-many-web-servers.md`): threads are cheaper than
 their reputation. Their weak spot is control: you can't cancel a blocked thread, and "wait for
