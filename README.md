@@ -20,6 +20,7 @@ thread-per-client server, plus a 25 minute presentation in Greek.
 | `PROTOCOL.md` | The chat protocol both servers and the load tester follow | shared |
 | `docs/OUTLINE.md` | Slide by slide plan with owners | shared |
 | `REQUIREMENTS.md` | What the course asks for | shared |
+| `resources/` | Source notes per slide group, bibliography | shared |
 | `reference/` | Course template deck, course page snapshot, reading notes | shared |
 
 ## Who does what
