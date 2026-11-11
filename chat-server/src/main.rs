@@ -174,7 +174,8 @@ async fn session(
                     continue;
                 }
                 let text = String::from_utf8_lossy(&raw);
-                let line = text.trim_end_matches('\n').trim_end_matches('\r');
+                let line = text.strip_suffix('\n').unwrap_or(&text);
+                let line = line.strip_suffix('\r').unwrap_or(line); // one trailing \r, for telnet
                 if line.len() > MAX_LINE {
                     send(&mut wr, "! line too long").await?;
                 } else if !handle_line(line, id, shared, nick, &mut wr).await? {
@@ -202,13 +203,21 @@ async fn handle_line(
     nick: &mut String,
     wr: &mut OwnedWriteHalf,
 ) -> std::io::Result<bool> {
+    if line.is_empty() {
+        return Ok(true); // empty lines are ignored
+    }
+    if !line.starts_with('/') {
+        let text = format!("{nick}: {line}");
+        let _ = shared.chat.send(Msg { from: id, text }); // a chat message
+        return Ok(true);
+    }
+
     let (cmd, arg) = match line.split_once(' ') {
         Some((cmd, arg)) => (cmd, arg.trim()),
         None => (line, ""),
     };
 
     match cmd {
-        "" => {} // empty line
         "/quit" => return Ok(false),
         "/list" => {
             let online = {
@@ -239,11 +248,7 @@ async fn handle_line(
                 send(wr, error).await?;
             }
         }
-        _ if cmd.starts_with('/') => send(wr, "! unknown command").await?,
-        _ => {
-            let text = format!("{nick}: {line}");
-            let _ = shared.chat.send(Msg { from: id, text });
-        }
+        _ => send(wr, "! unknown command").await?,
     }
     Ok(true)
 }
