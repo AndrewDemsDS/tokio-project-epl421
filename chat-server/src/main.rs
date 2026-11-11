@@ -60,12 +60,19 @@ async fn main() -> std::io::Result<()> {
         tokio::select! {
             res = listener.accept() => match res {
                 Ok((socket, _)) => {
-                    // Subscribe here, not inside the task, so a client accepted just before
-                    // Ctrl+C still hears about the shutdown.
+                    // Name, subscribe and announce here, in one step, not inside the task.
+                    // That way a client only hears "joined" for clients that came after it,
+                    // and a client accepted just before Ctrl+C still hears about the shutdown.
+                    let id = next_id;
+                    next_id += 1;
+                    let nick = new_guest_nick(&shared);
                     let chat_rx = shared.chat.subscribe();
                     let shutdown_rx = shared.shutdown.subscribe();
-                    clients.spawn(client(socket, next_id, shared.clone(), chat_rx, shutdown_rx));
-                    next_id += 1;
+                    let _ = shared.chat.send(Msg {
+                        from: id,
+                        text: format!("* {nick} joined"),
+                    });
+                    clients.spawn(client(socket, id, nick, shared.clone(), chat_rx, shutdown_rx));
                 }
                 Err(e) => {
                     // For example "too many open files". Back off instead of spinning.
@@ -89,26 +96,28 @@ async fn main() -> std::io::Result<()> {
     Ok(())
 }
 
+/// Picks the next free guest<N> name and reserves it.
+fn new_guest_nick(shared: &Shared) -> String {
+    let mut st = shared.state.lock().unwrap();
+    let nick = loop {
+        let n = format!("guest{}", st.next_guest);
+        st.next_guest += 1;
+        if !st.nicks.contains(&n) {
+            break n; // skip a guestN that someone already took with /nick
+        }
+    };
+    st.nicks.insert(nick.clone());
+    nick
+}
+
 async fn client(
     socket: TcpStream,
     id: u64,
+    mut nick: String,
     shared: Arc<Shared>,
     chat_rx: broadcast::Receiver<Msg>,
     shutdown_rx: broadcast::Receiver<()>,
 ) {
-    let mut nick = {
-        let mut st = shared.state.lock().unwrap();
-        let nick = loop {
-            let n = format!("guest{}", st.next_guest);
-            st.next_guest += 1;
-            if !st.nicks.contains(&n) {
-                break n; // skip a guestN that someone already took with /nick
-            }
-        };
-        st.nicks.insert(nick.clone());
-        nick
-    };
-
     let result = session(socket, id, &shared, &mut nick, chat_rx, shutdown_rx).await;
 
     // Runs however the session ended: /quit, disconnect, error or shutdown.
@@ -135,10 +144,6 @@ async fn session(
     let mut reader = BufReader::new(rd);
 
     send(&mut wr, &format!("* welcome {nick}")).await?;
-    let _ = shared.chat.send(Msg {
-        from: id,
-        text: format!("* {nick} joined"),
-    });
 
     let mut buf = Vec::new();
     let mut discarding = false; // inside a too-long line, skipping until its newline
