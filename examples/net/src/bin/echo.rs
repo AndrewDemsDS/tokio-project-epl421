@@ -14,7 +14,7 @@ async fn main() -> std::io::Result<()> {
         println!("{addr} connected");
 
         tokio::spawn(async move {
-            let mut buf = [0u8; 1024];
+            let mut buf = [0; 1024]; // 1024 bytes, all zero
             loop {
                 let n = match socket.read(&mut buf).await {
                     Ok(0) | Err(_) => break, // 0 bytes = client closed

@@ -6,3 +6,5 @@ edition.workspace = true
 
 [dependencies]
 tokio = { workspace = true }
+# For fork_echo (fork, dup2, signal). Move to [workspace.dependencies] on main.
+nix = { version = "0.29", features = ["process", "signal", "fs"] }
