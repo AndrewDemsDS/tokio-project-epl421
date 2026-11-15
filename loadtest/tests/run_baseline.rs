@@ -56,7 +56,7 @@ async fn closed_port_counts_errors_instead_of_crashing() {
     assert_eq!(report.errors, 10);
 }
 
-// Multi-threaded like the real binary, so the connects really arrive at the same time.
+// Multi-threaded like the real binary, so the connects arrive at the same time.
 #[tokio::test(flavor = "multi_thread")]
 async fn a_thousand_clients_all_connect() {
     // 1,000 connects at once overflow the server's listen queue (128 for std).

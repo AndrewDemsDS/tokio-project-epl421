@@ -1,6 +1,6 @@
 // Thread-per-client chat server. Usage: thread-chat [address], default 127.0.0.1:8080.
 //
-// Ctrl+C simply kills the process: the standard library has no way to catch the signal,
+// Ctrl+C kills the process: the standard library has no way to catch the signal,
 // so clients are not told the server is shutting down. Tokio's version can (slide 23).
 
 use std::net::TcpListener;
