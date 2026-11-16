@@ -1,7 +1,6 @@
 # Presentation outline
 
-25 minutes, in Greek, about 12 minutes each (the course requires equal speaking time). The slide
-budget follows the course page, see `REQUIREMENTS.md`.
+25 minutes, in Greek, about 12 minutes each (the course requires equal speaking time).
 
 Every feature slide follows the course format: the idea, a short program, and its real output.
 Code on slides must come from code that runs in this repo.
