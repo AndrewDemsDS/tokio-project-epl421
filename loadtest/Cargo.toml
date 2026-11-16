@@ -5,3 +5,8 @@ version.workspace = true
 edition.workspace = true
 
 [dependencies]
+tokio = { workspace = true }
+
+[dev-dependencies]
+# Tests start the baseline server inside the test process.
+thread-chat = { path = "../baseline" }
