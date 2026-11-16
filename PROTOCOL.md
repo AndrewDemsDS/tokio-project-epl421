@@ -48,8 +48,13 @@ Exact system and error lines, so the load tester can parse them:
 | Nickname taken | `! nickname taken` |
 | Invalid nickname | `! invalid nickname` |
 | Unknown command (line starts with `/`) | `! unknown command` |
+| Client fell behind and the server skipped lines for it | `! missed <n> messages` |
 
 Chat messages go to every client except the sender.
+
+A server may skip lines for a client that falls too far behind, instead of slowing everyone
+down. It must then tell that client how many it skipped with `! missed <n> messages`. The Tokio
+server does this when its broadcast channel (1024 lines) overflows. The thread server never skips.
 
 ## Shutdown
 
