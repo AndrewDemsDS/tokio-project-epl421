@@ -184,7 +184,11 @@ async fn session(
             }
             msg = chat_rx.recv() => match msg {
                 Ok(m) if m.from != id => send(&mut wr, &m.text).await?,
-                Ok(_) | Err(RecvError::Lagged(_)) => {} // our own line, or we fell behind
+                Ok(_) => {} // our own line
+                // We fell behind and the channel dropped n lines for us. Say so.
+                Err(RecvError::Lagged(n)) => {
+                    send(&mut wr, &format!("! missed {n} messages")).await?
+                }
                 Err(RecvError::Closed) => return Ok(true),
             },
             _ = shutdown_rx.recv() => {
