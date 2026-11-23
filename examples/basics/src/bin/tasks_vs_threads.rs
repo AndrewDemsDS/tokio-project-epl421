@@ -1,7 +1,10 @@
-// Slide 10: 10,000 Tokio tasks vs 10,000 OS threads, each waiting 1 second.
-// Run: cargo run --release -p tokio-basics --bin tasks_vs_threads -- tasks
-//      cargo run --release -p tokio-basics --bin tasks_vs_threads -- threads
+// 10,000 Tokio tasks vs 10,000 OS threads, each waiting 1 second.
+// Run: cargo run --release -p tokio-basics --bin tasks_vs_threads
+//      (add `-- threads` for the thread version)
+use std::thread;
 use std::time::{Duration, Instant};
+
+const ONE_SECOND: Duration = Duration::from_secs(1);
 
 /// Highest memory use of this process so far, in kB (Linux only).
 fn peak_memory_kb() -> String {
@@ -17,25 +20,24 @@ async fn main() {
 
     if mode == "threads" {
         // Plain blocking threads on purpose: no Tokio tasks run here.
-        let one_second = || std::thread::sleep(Duration::from_secs(1));
-        let handles: Vec<_> = (0..10_000)
-            .map(|_| std::thread::spawn(one_second))
-            .collect();
+        let mut handles = Vec::new();
+        for _ in 0..10_000 {
+            handles.push(thread::spawn(|| thread::sleep(ONE_SECOND)));
+        }
         for handle in handles {
             handle.join().unwrap();
         }
     } else {
-        let one_second = || tokio::time::sleep(Duration::from_secs(1));
-        let handles: Vec<_> =
-            (0..10_000).map(|_| tokio::spawn(one_second())).collect();
+        let mut handles = Vec::new();
+        for _ in 0..10_000 {
+            handles.push(tokio::spawn(tokio::time::sleep(ONE_SECOND)));
+        }
         for handle in handles {
             handle.await.unwrap();
         }
     }
 
     let ms = start.elapsed().as_millis();
-    println!(
-        "10,000 {mode}: {ms} ms, peak memory {} kB",
-        peak_memory_kb()
-    );
+    let kb = peak_memory_kb();
+    println!("10,000 {mode}: {ms} ms, peak memory {kb} kB");
 }

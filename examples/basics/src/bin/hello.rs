@@ -1,4 +1,4 @@
-// Slide 6: the smallest Tokio program.
+// The smallest Tokio program.
 // #[tokio::main] starts the Tokio runtime and runs `main` on it.
 
 #[tokio::main]

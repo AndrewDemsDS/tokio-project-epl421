@@ -1,12 +1,14 @@
-// Slides 2-4: Rust in one file. Ownership, borrowing, Option, Result and match.
+// Rust in one file: ownership, borrowing, Option, Result and match.
 
 fn length(text: &str) -> usize {
     text.len() // borrows the text, does not take it
 }
 
 fn parse_port(text: &str) -> Result<u16, String> {
-    text.parse::<u16>()
-        .map_err(|_| format!("not a port: {text}"))
+    match text.parse() {
+        Ok(port) => Ok(port),
+        Err(_) => Err(format!("not a port: {text}")),
+    }
 }
 
 fn main() {

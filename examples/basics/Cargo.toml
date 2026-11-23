@@ -1,4 +1,4 @@
-# Owner: Andreas. Feature examples part 1, one binary per slide (slides 6-12).
+# Owner: Andreas. Feature examples part 1, one binary per slide.
 # Run one with: cargo run -p tokio-basics --bin <name>
 [package]
 name = "tokio-basics"

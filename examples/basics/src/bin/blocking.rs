@@ -1,4 +1,5 @@
-// Slide 12: a blocking call freezes the runtime. spawn_blocking moves it to another thread.
+// A blocking call freezes the runtime.
+// spawn_blocking moves it to another thread.
 use std::time::{Duration, Instant};
 
 // One thread only, so the problem is easy to see.
