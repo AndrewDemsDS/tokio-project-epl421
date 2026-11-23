@@ -17,12 +17,12 @@ Point these out on the slides, they cost nothing extra:
 - Tokio is built on **epoll** (`epoll_create`, `epoll_ctl`, `epoll_wait`).
 - The shutdown example and the chat server handle the **SIGINT** signal.
 
-## New slides (about 4-5)
+## New slides (about 3-4)
 
 | Where in the deck | New slide | Suggested owner |
 |---|---|---|
 | After the title (slide 1) | Rust intro: ownership and borrowing, `Option`/`Result`, `match`, safe without a garbage collector (1-2 slides) | Andreas |
-| Next to the history (slide 2) | "From fork to Tokio": process per client, thread per client, epoll event loop, Tokio, with the system calls and the cost per client of each | Andreas |
+| Slide 2, the history (not a new slide) | Extend it to start from process per client (`fork`), then threads, epoll and Tokio. Optionally add the system calls and the cost per client of each | Andreas |
 | Right before the Tokio echo (slide 13) | "The old way": the fork-per-client echo server, its code and output | Konstantinos |
 | Same place | `dup`/`dup2`: `try_clone()` is `dup()`, and the `fork` + `dup2` trick that turns the socket into stdin/stdout (how `inetd` works). Warn that you must never `fork()` after starting the Tokio runtime | Konstantinos |
 
@@ -45,8 +45,8 @@ one-handler-per-client structure with tasks that cost a few hundred bytes.
 
 ## Slide count
 
-The outline has 25 slides. With the additions it would be 29-31. The course page suggests 21-29,
-so aim for about 29 by merging:
+The outline has 25 slides. With the additions it would be 28-30. The course page suggests 21-29,
+so aim for about 28 by merging:
 
 - Echo slides 13 and 14 into one (code and output side by side).
 - Demo key-code slides 20 and 21 into one.
@@ -55,7 +55,7 @@ Keep the split at roughly 14-15 slides each so speaking time stays equal.
 
 ## To decide with Andreas
 
-- [ ] Who takes the Rust intro and the "From fork to Tokio" slide.
+- [ ] Who takes the Rust intro, and adding fork to the history slide.
 - [ ] Which slides to merge.
 - [ ] Move `nix` into the root `Cargo.toml` on `main`.
 - [ ] Update `docs/OUTLINE.md` on `main` with the new slides (and the slide 18 title: a
