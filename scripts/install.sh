@@ -7,10 +7,9 @@ cd "$(dirname "$0")/.."
 # Tokio needs Rust 1.85 or newer. (Ubuntu's own cargo package is older.)
 rust_is_new_enough() {
     command -v cargo >/dev/null || return 1
-    local version
-    version="$(cargo --version | cut -d' ' -f2)"
-    # sort -V puts the older version first: if that is 1.85.0, ours is new enough.
-    [ "$(printf '%s\n1.85.0\n' "$version" | sort -V | head -1)" = "1.85.0" ]
+    # sort -V orders version numbers and -C only checks the order: it succeeds if
+    # 1.85.0 already comes first, which means ours is the same or newer.
+    printf '1.85.0\n%s\n' "$(cargo --version | cut -d' ' -f2)" | sort -V -C
 }
 
 if ! rust_is_new_enough; then
