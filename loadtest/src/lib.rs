@@ -32,28 +32,6 @@ pub struct Report {
     pub p99_us: u64,      // 99th percentile delivery time
 }
 
-impl Report {
-    pub fn csv_header() -> &'static str {
-        "clients,senders,messages,connected,errors,lost,connect_ms,total_ms,p50_us,p99_us"
-    }
-
-    pub fn csv_row(&self, c: &Config) -> String {
-        format!(
-            "{},{},{},{},{},{},{},{},{},{}",
-            c.clients,
-            c.senders,
-            c.messages,
-            self.connected,
-            self.errors,
-            self.lost,
-            self.connect_ms,
-            self.total_ms,
-            self.p50_us,
-            self.p99_us
-        )
-    }
-}
-
 /// The value below which `p` (0.0 to 1.0) of the sorted values fall. 0 if empty.
 pub fn percentile(sorted: &[u64], p: f64) -> u64 {
     if sorted.is_empty() {
@@ -64,18 +42,12 @@ pub fn percentile(sorted: &[u64], p: f64) -> u64 {
 }
 
 /// Connect and wait for the server's welcome line.
-async fn connect(addr: &str) -> Option<TcpStream> {
-    let mut stream = timeout(Duration::from_secs(10), TcpStream::connect(addr))
-        .await
-        .ok()?
-        .ok()?;
+async fn connect(addr: String) -> Option<TcpStream> {
+    let mut stream = TcpStream::connect(addr).await.ok()?;
     // Only the welcome line matters here. Any "* ... joined" lines read ahead are fine to lose.
     let mut first = String::new();
     let mut reader = BufReader::new(&mut stream);
-    timeout(Duration::from_secs(10), reader.read_line(&mut first))
-        .await
-        .ok()?
-        .ok()?;
+    reader.read_line(&mut first).await.ok()?;
     first.starts_with("* welcome").then_some(stream)
 }
 
@@ -92,11 +64,13 @@ pub async fn run(config: &Config) -> Report {
         left -= batch;
         let mut connecting = Vec::new();
         for _ in 0..batch {
-            let addr = config.addr.clone();
-            connecting.push(tokio::spawn(async move { connect(&addr).await }));
+            // Give up on a client after 10 seconds, so a server that stops answering
+            // shows up as errors and not as a load tester that hangs.
+            let one_client = timeout(Duration::from_secs(10), connect(config.addr.clone()));
+            connecting.push(tokio::spawn(one_client));
         }
         for task in connecting {
-            if let Ok(Some(stream)) = task.await {
+            if let Ok(Ok(Some(stream))) = task.await {
                 streams.push(stream);
             }
         }
@@ -105,37 +79,30 @@ pub async fn run(config: &Config) -> Report {
     let errors = config.clients - connected;
     let connect_ms = start.elapsed().as_millis();
 
-    // 2. and 3. Senders send, everyone receives.
+    // 2. and 3. The first `senders` clients send, everyone receives.
     let senders = config.senders.min(connected);
     let total_sent = senders * config.messages;
+    let mut expected = 0;
     let mut clients = Vec::new();
     for (i, stream) in streams.into_iter().enumerate() {
-        let is_sender = i < senders;
-        let expected = if is_sender {
-            total_sent - config.messages
-        } else {
-            total_sent
-        };
-        let messages = config.messages;
-        clients.push(tokio::spawn(async move {
-            client(stream, is_sender, messages, expected, start).await
-        }));
+        let to_send = if i < senders { config.messages } else { 0 };
+        let to_receive = total_sent - to_send; // nobody gets their own messages back
+        expected += to_receive;
+        clients.push(tokio::spawn(client(stream, to_send, to_receive, start)));
     }
 
-    let mut lost = 0;
     let mut times = Vec::new();
     for task in clients {
-        if let Ok((client_lost, mut t)) = task.await {
-            lost += client_lost;
-            times.append(&mut t);
+        if let Ok(client_times) = task.await {
+            times.extend(client_times);
         }
     }
-    times.sort_unstable();
+    times.sort();
 
     Report {
         connected,
         errors,
-        lost,
+        lost: expected - times.len(),
         connect_ms,
         total_ms: start.elapsed().as_millis(),
         p50_us: percentile(&times, 0.50),
@@ -143,31 +110,24 @@ pub async fn run(config: &Config) -> Report {
     }
 }
 
-/// One client: send (if it is a sender), then read until it has every expected message.
-/// Returns how many messages were lost and the delivery time of each one that arrived.
+/// One client: send `to_send` lines, then read until `to_receive` lines from the others
+/// have arrived. Returns how long each of those took to arrive, in microseconds.
 async fn client(
-    stream: TcpStream,
-    is_sender: bool,
-    messages: usize,
-    expected: usize,
+    mut stream: TcpStream,
+    to_send: usize,
+    to_receive: usize,
     start: Instant,
-) -> (usize, Vec<u64>) {
-    // `writer` stays alive until the end: dropping it would tell the server we left.
-    let (reader, mut writer) = stream.into_split();
-
-    if is_sender {
-        for _ in 0..messages {
-            // The message carries the time it was sent, in microseconds since start.
-            let line = format!("lt {}\n", start.elapsed().as_micros());
-            if writer.write_all(line.as_bytes()).await.is_err() {
-                break;
-            }
-        }
+) -> Vec<u64> {
+    for _ in 0..to_send {
+        // The message carries the time it was sent, in microseconds since start.
+        let line = format!("lt {}\n", start.elapsed().as_micros());
+        // A failed write needs no handling here: it shows up as lost messages.
+        let _ = stream.write_all(line.as_bytes()).await;
     }
 
-    let mut lines = BufReader::new(reader).lines();
+    let mut lines = BufReader::new(stream).lines();
     let mut times = Vec::new();
-    while times.len() < expected {
+    while times.len() < to_receive {
         // Give up if nothing arrives for 10 seconds.
         let Ok(Ok(Some(line))) = timeout(Duration::from_secs(10), lines.next_line()).await else {
             break;
@@ -179,5 +139,5 @@ async fn client(
             }
         }
     }
-    (expected - times.len(), times)
+    times
 }
