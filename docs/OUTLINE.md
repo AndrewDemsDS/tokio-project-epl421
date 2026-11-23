@@ -1,37 +1,51 @@
 # Presentation outline
 
-25 minutes, in Greek, about 12 minutes each (the course requires equal speaking time).
+25 minutes, in Greek, with equal speaking time for both members (the course requires it).
+The deck is `slides/epl421-g5-tokio.pptx`, 41 slides.
 
 Every feature slide follows the course format: the idea, a short program, and its real output.
 Code on slides must come from code that runs in this repo.
 
-| # | Slide | Owner | Code it comes from |
-|---|---|---|---|
-| 1 | Title: topic, G5, both names, Fall 2026 | Andreas | |
-| 2 | History: blocking, threads, epoll, futures, async/await, Tokio (dates, authors, platforms) and alternatives (async-std, smol, plain threads) | Andreas | |
-| 3 | Advantages | Andreas | |
-| 4 | Disadvantages, and when Tokio is overkill | Andreas | |
-| 5 | Installation: rustup, `cargo new`, adding tokio | Andreas | |
-| 6 | Hello world with `#[tokio::main]`, build and run, output | Andreas | `examples/basics` |
-| 7 | `async`/`await` and futures: nothing runs until awaited | Andreas | `examples/basics` |
-| 8 | The runtime: multi-thread vs current-thread | Andreas | `examples/basics` |
-| 9 | `tokio::spawn` and `JoinHandle` | Andreas | `examples/basics` |
-| 10 | Tasks vs threads: spawn 10,000 of each, time and memory | Andreas | `examples/basics` |
-| 11 | Timers: `sleep`, `timeout`, `interval` | Andreas | `examples/basics` |
-| 12 | `spawn_blocking`: what blocking does to the runtime | Andreas | `examples/basics` |
-| 13 | `tokio::net`: async TCP echo server (code) | Konstantinos | `examples/net` |
-| 14 | Echo server output with several `nc` clients | Konstantinos | `examples/net` |
-| 15 | Channels: `mpsc` | Konstantinos | `examples/net` |
-| 16 | Channels: `broadcast` | Konstantinos | `examples/net` |
-| 17 | `select!` | Konstantinos | `examples/net` |
-| 18 | Graceful shutdown: `ctrl_c` and `Notify` | Konstantinos | `examples/net` |
-| 19 | Demo: what it does, architecture (one task per client plus broadcast) | Konstantinos | `chat-server` |
-| 20 | Demo: key code, accept loop and client task | Konstantinos | `chat-server` |
-| 21 | Demo: key code, broadcast and shutdown | Konstantinos | `chat-server` |
-| 22 | Demo: screenshots, plus what was easy or hard, lines of code, time spent | Konstantinos | `chat-server` |
-| 23 | Comparison: Tokio vs thread-per-client (clients, threads, memory, latency) | Andreas presents, data from `loadtest` | `baseline`, `loadtest` |
-| 24 | Conclusions (3-4 points) | Konstantinos | |
-| 25 | Bibliography | Konstantinos | |
-| | Live demo between slides 22 and 23 | Konstantinos runs it, Andreas runs the load test | |
-
-Andreas: slides 1-12 and 23. Konstantinos: slides 13-22, 24, 25 and the live demo.
+| # | Slide | Code it comes from |
+|---|---|---|
+| 1 | Title: topic, G5, both names, Fall 2026 | |
+| 2 | Roadmap: the five parts of the talk | |
+| 3 | The problem: many clients, a simple server serves one at a time | |
+| 4 | Solution 1: one process per client (`fork`) | |
+| 5 | Solution 2: one thread per client | |
+| 6 | Solution 3: an event loop with `epoll` | |
+| 7 | Tokio's solution: many tasks on a few threads, reactor on `epoll` | |
+| 8 | Why Tokio: fork vs threads vs epoll vs Tokio table | |
+| 9 | History: 2016 announcement to Tokio 1.x, platforms (mio) | |
+| 10 | Alternatives: std threads, async-std, smol, glommio/monoio | |
+| 11 | Advantages and disadvantages, and when Tokio is overkill | |
+| 12 | The Rust language | |
+| 13 | How to read Rust: syntax from our own programs | `examples/basics`, `examples/net` |
+| 14 | Ownership, `Option` and `Result` | `examples/basics/src/bin/rust_basics.rs` |
+| 15 | Installation and hello world | `examples/basics/src/bin/hello.rs` |
+| 16 | Futures: nothing runs before `.await`, sequential vs `join!` | `examples/basics/src/bin/lazy_futures.rs` |
+| 17 | Inside: `poll`, waker and `epoll` | |
+| 18 | The runtime: `multi_thread` vs `current_thread` | `examples/basics/src/bin/runtimes.rs` |
+| 19 | Tasks with `tokio::spawn` and `JoinHandle` | `examples/basics/src/bin/spawn.rs` |
+| 20 | 10,000 tasks vs 10,000 threads: memory | `examples/basics/src/bin/tasks_vs_threads.rs` |
+| 21 | Timers: `sleep`, `timeout`, `interval` | `examples/basics/src/bin/timers.rs` |
+| 22 | Don't block the runtime: `spawn_blocking` | `examples/basics/src/bin/blocking.rs` |
+| 23 | Divider: networking with Tokio | |
+| 24 | The old way: fork per client, `dup2`, never fork after the runtime starts | `examples/net/src/bin/fork_echo.rs` |
+| 25 | `tokio::net`: TCP echo server, code and `nc` output | `examples/net/src/bin/echo.rs` |
+| 26 | Channels: `mpsc` | `examples/net/src/bin/mpsc.rs` |
+| 27 | Channels: `broadcast` and `RecvError::Lagged` | `examples/net/src/bin/broadcast.rs` |
+| 28 | `select!`: whichever finishes first | `examples/net/src/bin/select.rs` |
+| 29 | Graceful shutdown: `ctrl_c` and a `broadcast` shutdown channel | `examples/net/src/bin/shutdown.rs` |
+| 30 | Chat server: the protocol | `PROTOCOL.md` |
+| 31 | Chat server: architecture (one task per client, shared state) | `chat-server` |
+| 32 | Chat server: accept loop and shutdown | `chat-server/src/main.rs` |
+| 33 | Chat server: the client task | `chat-server/src/main.rs` |
+| 34 | Shared state: `Mutex` and `.await` (`/nick`) | `chat-server/src/main.rs` |
+| 35 | Chat server: three clients (also the backup if the live demo fails) | `chat-server` |
+| 36 | Chat server: our experience (lines of code, time spent, easy and hard) | |
+| 37 | Live demo: chat server with 3 `nc` clients, then the load test | `chat-server/DEMO.md`, `loadtest` |
+| 38 | Comparison: Tokio vs thread per client at 10,000 clients | `baseline`, `loadtest`, `docs/results/` |
+| 39 | Conclusions (4 points) | |
+| 40 | Bibliography | |
+| 41 | Thanks and questions | |
