@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Measure one chat server under load, for slide 23.
+# Measure one chat server under load.
 # Usage: scripts/measure.sh <server-binary> <clients>
 # Example: scripts/measure.sh target/release/thread-chat 1000
 #
@@ -18,15 +18,14 @@ pid=$!
 sleep 1
 
 # Sample threads and memory in the background while the test runs.
+# ps fails once the server is gone, and that ends the loop.
 samples="$(mktemp)"
-(while kill -0 "$pid" 2>/dev/null; do ps -o nlwp=,rss= -p "$pid" >>"$samples"; sleep 0.2; done) &
-sampler=$!
+(while ps -o nlwp=,rss= -p "$pid" >>"$samples"; do sleep 0.2; done) &
 
 result="$(target/release/loadtest "127.0.0.1:$port" "$clients" | tail -1)"
 
-kill "$sampler" 2>/dev/null || true
 kill -9 "$pid" 2>/dev/null || true
-wait "$pid" 2>/dev/null || true
+wait 2>/dev/null || true # for the server and the sampler
 peak_threads="$(sort -n -k1 "$samples" | tail -1 | awk '{print $1}')"
 peak_rss_mb="$(sort -n -k2 "$samples" | tail -1 | awk '{printf "%d", $2 / 1024}')"
 rm -f "$samples"

@@ -1,7 +1,7 @@
 // Tests for the thread-per-client server against PROTOCOL.md.
 // Each test starts its own server on a free port, then talks to it like `nc` would.
 
-use std::io::{BufRead, BufReader, Write};
+use std::io::{BufRead, BufReader, Read, Write};
 use std::net::{TcpListener, TcpStream};
 use std::thread;
 use std::time::Duration;
@@ -33,6 +33,13 @@ impl Client {
         }
     }
 
+    /// Connect and read the "* welcome" line.
+    fn join(addr: &str) -> Client {
+        let mut client = Client::connect(addr);
+        client.recv();
+        client
+    }
+
     fn send(&mut self, line: &str) {
         self.writer
             .write_all(format!("{line}\n").as_bytes())
@@ -46,21 +53,6 @@ impl Client {
             .read_line(&mut line)
             .expect("no line within 2 s");
         line.trim_end_matches('\n').to_string()
-    }
-
-    /// True if nothing arrives within 300 ms.
-    fn is_silent(&mut self) -> bool {
-        self.reader
-            .get_ref()
-            .set_read_timeout(Some(Duration::from_millis(300)))
-            .unwrap();
-        let mut line = String::new();
-        let silent = self.reader.read_line(&mut line).is_err();
-        self.reader
-            .get_ref()
-            .set_read_timeout(Some(Duration::from_secs(2)))
-            .unwrap();
-        silent
     }
 }
 
@@ -76,24 +68,22 @@ fn new_clients_get_guest_names() {
 #[test]
 fn others_see_join_and_messages_but_sender_does_not() {
     let addr = start_server();
-    let mut a = Client::connect(&addr);
-    a.recv();
-    let mut b = Client::connect(&addr);
-    b.recv();
+    let mut a = Client::join(&addr);
+    let mut b = Client::join(&addr);
     assert_eq!(a.recv(), "* guest2 joined");
 
     a.send("hi");
     assert_eq!(b.recv(), "guest1: hi");
-    assert!(a.is_silent(), "sender must not get its own message");
+    // If the server had sent "hi" back to a, that would be a's next line.
+    b.send("hello");
+    assert_eq!(a.recv(), "guest2: hello");
 }
 
 #[test]
 fn nick_change_is_announced_to_everyone() {
     let addr = start_server();
-    let mut a = Client::connect(&addr);
-    a.recv();
-    let mut b = Client::connect(&addr);
-    b.recv();
+    let mut a = Client::join(&addr);
+    let mut b = Client::join(&addr);
     a.recv(); // guest2 joined
 
     a.send("/nick alice");
@@ -104,12 +94,10 @@ fn nick_change_is_announced_to_everyone() {
 #[test]
 fn bad_nicks_are_rejected() {
     let addr = start_server();
-    let mut a = Client::connect(&addr);
-    a.recv();
+    let mut a = Client::join(&addr);
     a.send("/nick alice");
     a.recv();
-    let mut b = Client::connect(&addr);
-    b.recv();
+    let mut b = Client::join(&addr);
 
     b.send("/nick alice");
     assert_eq!(b.recv(), "! nickname taken");
@@ -122,10 +110,8 @@ fn bad_nicks_are_rejected() {
 #[test]
 fn list_shows_everyone() {
     let addr = start_server();
-    let mut a = Client::connect(&addr);
-    a.recv();
-    let mut b = Client::connect(&addr);
-    b.recv();
+    let _a = Client::join(&addr);
+    let mut b = Client::join(&addr);
 
     b.send("/list");
     let reply = b.recv();
@@ -139,8 +125,7 @@ fn list_shows_everyone() {
 #[test]
 fn unknown_command_is_an_error() {
     let addr = start_server();
-    let mut a = Client::connect(&addr);
-    a.recv();
+    let mut a = Client::join(&addr);
     a.send("/foo");
     assert_eq!(a.recv(), "! unknown command");
 }
@@ -148,8 +133,7 @@ fn unknown_command_is_an_error() {
 #[test]
 fn windows_line_endings_work() {
     let addr = start_server();
-    let mut a = Client::connect(&addr);
-    a.recv();
+    let mut a = Client::join(&addr);
     a.writer.write_all(b"/foo\r\n").unwrap();
     assert_eq!(a.recv(), "! unknown command");
 }
@@ -157,10 +141,8 @@ fn windows_line_endings_work() {
 #[test]
 fn long_line_is_rejected_and_connection_stays_open() {
     let addr = start_server();
-    let mut a = Client::connect(&addr);
-    a.recv();
-    let mut b = Client::connect(&addr);
-    b.recv();
+    let mut a = Client::join(&addr);
+    let mut b = Client::join(&addr);
     a.recv(); // guest2 joined
 
     a.send(&"x".repeat(1500));
@@ -172,8 +154,7 @@ fn long_line_is_rejected_and_connection_stays_open() {
 #[test]
 fn invalid_utf8_does_not_break_the_connection() {
     let addr = start_server();
-    let mut a = Client::connect(&addr);
-    a.recv();
+    let mut a = Client::join(&addr);
     a.writer.write_all(b"\xff\xfe\n").unwrap();
     a.send("/foo");
     assert_eq!(a.recv(), "! unknown command");
@@ -182,10 +163,8 @@ fn invalid_utf8_does_not_break_the_connection() {
 #[test]
 fn quit_and_disconnect_are_announced() {
     let addr = start_server();
-    let mut a = Client::connect(&addr);
-    a.recv();
-    let mut b = Client::connect(&addr);
-    b.recv();
+    let mut a = Client::join(&addr);
+    let mut b = Client::join(&addr);
     let c = Client::connect(&addr);
     a.recv(); // guest2 joined
     a.recv(); // guest3 joined
@@ -201,10 +180,8 @@ fn quit_and_disconnect_are_announced() {
 fn a_client_that_never_reads_does_not_block_others() {
     let addr = start_server();
     let _stuck = Client::connect(&addr); // never reads anything
-    let mut sender = Client::connect(&addr);
-    sender.recv();
-    let mut reader = Client::connect(&addr);
-    reader.recv();
+    let mut sender = Client::join(&addr);
+    let mut reader = Client::join(&addr);
     sender.recv(); // reader joined
 
     let line = "y".repeat(200);
@@ -229,12 +206,9 @@ fn a_client_that_never_reads_does_not_block_others() {
 #[test]
 fn each_line_arrives_in_one_piece() {
     // The server should write "text\n" with one write, not "text" and then "\n".
-    use std::io::Read;
     let addr = start_server();
-    let mut a = Client::connect(&addr);
-    a.recv();
-    let mut b = Client::connect(&addr);
-    b.recv();
+    let mut a = Client::join(&addr);
+    let b = Client::join(&addr);
     a.recv(); // guest2 joined
 
     let mut raw = b.reader.into_inner();

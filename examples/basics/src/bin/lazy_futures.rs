@@ -1,4 +1,4 @@
-// Slide 7: a future does nothing until it is awaited.
+// A future does nothing until it is awaited.
 use std::time::{Duration, Instant};
 use tokio::time::sleep;
 

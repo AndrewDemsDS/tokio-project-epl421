@@ -1,4 +1,5 @@
-// Slide 9: tokio::spawn starts a task. Awaiting its JoinHandle gives back the result.
+// tokio::spawn starts a task.
+// Awaiting its JoinHandle gives back the result.
 
 #[tokio::main]
 async fn main() {
@@ -12,7 +13,8 @@ async fn main() {
 
     // A panic in a task does not crash the program.
     let bad = tokio::spawn(async { panic!("boom") });
-    if let Err(e) = bad.await {
-        println!("the task failed: {e}");
+    match bad.await {
+        Ok(()) => println!("the task finished"),
+        Err(e) => println!("the task failed: {e}"),
     }
 }

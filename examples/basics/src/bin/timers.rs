@@ -1,4 +1,4 @@
-// Slide 11: sleep, timeout and interval.
+// sleep, timeout and interval.
 use std::time::{Duration, Instant};
 use tokio::time::{interval, sleep, timeout};
 

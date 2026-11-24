@@ -4,4 +4,3 @@ name = "thread-chat"
 version.workspace = true
 edition.workspace = true
 
-[dependencies]

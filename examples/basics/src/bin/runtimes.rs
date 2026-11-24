@@ -1,4 +1,4 @@
-// Slide 8: the same four tasks on the two kinds of Tokio runtime.
+// The same four tasks on the two kinds of Tokio runtime.
 use std::time::{Duration, Instant};
 use tokio::runtime::{Builder, Runtime};
 
@@ -11,8 +11,10 @@ async fn task(n: u32) {
 fn run_four_tasks(runtime: Runtime) {
     let start = Instant::now();
     runtime.block_on(async {
-        let handles: Vec<_> =
-            (1..=4).map(|n| tokio::spawn(task(n))).collect();
+        let mut handles = Vec::new();
+        for n in 1..=4 {
+            handles.push(tokio::spawn(task(n)));
+        }
         for handle in handles {
             handle.await.unwrap();
         }
