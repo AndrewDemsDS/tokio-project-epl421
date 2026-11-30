@@ -6,47 +6,45 @@ Konstantinos Theofilou.
 A TCP chat server built with Tokio that serves many clients, compared against a
 thread-per-client server, plus a 25 minute presentation in Greek.
 
-## Layout
+## Quick start
 
-| Path | What | Owner |
-|---|---|---|
-| `examples/basics/` | Feature examples part 1: async/await, runtime, tasks, timers, `spawn_blocking` | Andreas |
-| `baseline/` | Thread-per-client chat server (no async) | Andreas |
-| `loadtest/` | Opens N clients against either server and measures it | Andreas |
-| `scripts/` | `install.sh`, `run.sh`, `package.sh` for the submission zip | Andreas |
-| `examples/net/` | Feature examples part 2: `tokio::net`, channels, `select!`, shutdown | Konstantinos |
-| `chat-server/` | The Tokio chat server demo | Konstantinos |
-| `slides/` | One .pptx per person, joined at the end | both |
-| `PROTOCOL.md` | The chat protocol both servers and the load tester follow | shared |
-| `docs/OUTLINE.md` | Slide by slide plan with owners | shared |
-| `REQUIREMENTS.md` | What the course asks for | shared |
-| `resources/` | Source notes per slide group, bibliography | shared |
-| `reference/` | Course template deck, course page snapshot, reading notes | shared |
-
-## Who does what
-
-- Andreas: [tasks/andreas.md](tasks/andreas.md), branch `andreas/basics-baseline`
-- Konstantinos: [tasks/konstantinos.md](tasks/konstantinos.md), branch
-  `konstantinos/net-chat-server`
-
-## How we work
-
-1. Work on your own branch and only touch the folders you own.
-2. Shared files (root `Cargo.toml`, `PROTOCOL.md`, `docs/OUTLINE.md`, `REQUIREMENTS.md`) change
-   only on `main`, after we both agree. Pull `main` into your branch when they change.
-3. Add dependencies to `[workspace.dependencies]` in the root `Cargo.toml` (on `main`), then use
-   `dep = { workspace = true }` in your crate.
-4. Before opening a pull request: `cargo fmt`, `cargo clippy --workspace`, `cargo build
-   --workspace`.
-5. When both branches are done we merge them into `main`, take the measurements, join the
-   slides, and build the zip.
-
-## Build
+Tested on Ubuntu 24.04. `install.sh` installs Rust 1.85+ with rustup if it is missing or too
+old, then builds every program in release mode.
 
 ```sh
-cargo build --workspace
-cargo run -p chat-server
-nc 127.0.0.1 8080
+scripts/install.sh
+scripts/run.sh                       # lists every program
+scripts/run.sh hello                 # any slide example by name
+scripts/run.sh chat-server           # Tokio chat server on 127.0.0.1:8080
+nc 127.0.0.1 8080                    # connect as a chat client (one per terminal)
+scripts/run.sh thread-chat           # thread-per-client server, same protocol
+scripts/run.sh loadtest 127.0.0.1:8080 1000   # 1,000 clients against a running server
+```
+
+The chat protocol is in `PROTOCOL.md`. The live demo, step by step, is in
+`chat-server/DEMO.md`.
+
+## Contents
+
+| Path | What |
+|---|---|
+| `slides/epl421-g5-tokio.pptx` | The presentation |
+| `examples/basics/` | Slide examples part 1: async/await, runtime, tasks, timers, `spawn_blocking` |
+| `examples/net/` | Slide examples part 2: `tokio::net`, channels, `select!`, shutdown |
+| `chat-server/` | The Tokio chat server demo |
+| `baseline/` | Thread-per-client chat server (no async), for comparison |
+| `loadtest/` | Opens N clients against either server and measures it |
+| `docs/results/` | Tokio vs threads measurements (slide 39), raw CSV and how they were taken |
+| `scripts/` | `install.sh`, `run.sh`, `measure.sh`, `package.sh` (builds the submission zip) |
+
+## Development
+
+```sh
+cargo fmt --all --check
+cargo clippy --workspace --all-targets
+cargo test --workspace
+scripts/package.sh                   # writes epl421-g5-tokio.zip
+scripts/test-clean-install.sh        # unpacks the zip on a fresh Ubuntu 24.04 (Docker)
 ```
 
 ## AI assistance
